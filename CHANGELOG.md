@@ -58,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://doc.rust-lang.org/carg
 
 ### Fixed
 
+- The configured Deflate level is now applied when writing streamed entries.
 - [`spec::headers1::EOCDR64H`]'s [`KnownSize::SIZE`] was 56 rather than 52, as it incorrectly
   counted the 4-byte signature which is read separately.
 

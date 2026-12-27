@@ -2,6 +2,7 @@
 // MIT License (https://github.com/Majored/rs-async-zip/blob/main/LICENSE)
 
 use crate::base::write::io::offset::AsyncOffsetWriter;
+use crate::entry::ZipEntry;
 use crate::spec::compression::Compression;
 
 use std::io::Error;
@@ -27,17 +28,18 @@ pub enum CompressedAsyncWriter<'b, W: AsyncWrite + Unpin> {
 }
 
 impl<'b, W: AsyncWrite + Unpin> CompressedAsyncWriter<'b, W> {
-    pub fn from_raw(writer: &'b mut AsyncOffsetWriter<W>, compression: Compression, precompressed: bool) -> Self {
+    pub fn from_raw(writer: &'b mut AsyncOffsetWriter<W>, entry: &ZipEntry, precompressed: bool) -> Self {
         if precompressed {
             return CompressedAsyncWriter::Stored(ShutdownIgnoredWriter(writer));
         }
 
-        match compression {
+        match entry.compression() {
             Compression::Stored => CompressedAsyncWriter::Stored(ShutdownIgnoredWriter(writer)),
             #[cfg(feature = "deflate")]
-            Compression::Deflate => {
-                CompressedAsyncWriter::Deflate(write::DeflateEncoder::new(ShutdownIgnoredWriter(writer)))
-            }
+            Compression::Deflate => CompressedAsyncWriter::Deflate(write::DeflateEncoder::with_quality(
+                ShutdownIgnoredWriter(writer),
+                entry.compression_level,
+            )),
             #[cfg(feature = "deflate64")]
             Compression::Deflate64 => panic!("writing deflate64 is not supported"),
             #[cfg(feature = "bzip2")]
